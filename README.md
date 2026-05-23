@@ -73,7 +73,7 @@ hn search --tag author_dang --since 30d --limit 20
 ## Tests
 
 ```bash
-# Fast suite (107 tests, fully mocked, no network)
+# Fast suite (112 tests, fully mocked, no network)
 uv run --group dev pytest
 
 # Include the live-API smoke tests (3 extra, hits Algolia)

@@ -225,6 +225,31 @@ class TestCmdSearch:
         assert hit["story_text"] == "raw & html"
         assert hit["author"] == "alice"
 
+    def test_default_fields_keep_comment_context(self, monkeypatch):
+        canned = {
+            "nbHits": 1,
+            "nbPages": 1,
+            "page": 0,
+            "hits": [
+                {
+                    "objectID": "2",
+                    "story_id": 1,
+                    "parent_id": 1,
+                    "story_title": "Launch thread",
+                    "comment_text": "Try &lt;code&gt;",
+                    "author": "alice",
+                    "_tags": ["comment"],
+                }
+            ],
+        }
+        monkeypatch.setattr(hn, "http_get_json", lambda url: canned)
+        result = hn.cmd_search(make_search_args(query="x", tag=["comment"]))
+        hit = result["hits"][0]
+        assert hit["story_title"] == "Launch thread"
+        assert hit["comment_text"] == "Try <code>"
+        assert hit["story_id"] == 1
+        assert hit["parent_id"] == 1
+
     def test_custom_fields_respected(self, monkeypatch, canned):
         monkeypatch.setattr(hn, "http_get_json", lambda url: canned)
         result = hn.cmd_search(

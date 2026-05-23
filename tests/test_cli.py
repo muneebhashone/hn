@@ -213,6 +213,21 @@ class TestThreadCli:
 # ----------------------------- error paths ----------------------------------
 
 class TestErrorPaths:
+    def test_invalid_since_exits_structured_json(self, capsys):
+        with pytest.raises(SystemExit) as exc:
+            hn.main(["search", "x", "--since", "garbage"])
+        assert exc.value.code == 7
+        err = json.loads(capsys.readouterr().err)
+        assert err["status"] == 7
+        assert "invalid duration" in err["error"]
+
+    def test_negative_numeric_option_exits_structured_json(self, capsys):
+        with pytest.raises(SystemExit) as exc:
+            hn.main(["thread", "12345", "--top", "-1"])
+        assert exc.value.code == 7
+        err = json.loads(capsys.readouterr().err)
+        assert err == {"error": "--top must be >= 0", "status": 7}
+
     def test_http_500_exits_2(self, capsys, monkeypatch):
         def boom(req, timeout):
             raise urllib.error.HTTPError(
@@ -252,11 +267,16 @@ class TestErrorPaths:
         with pytest.raises(SystemExit) as exc:
             hn.main([])
         assert exc.value.code != 0
+        err = json.loads(capsys.readouterr().err)
+        assert err["status"] == 7
 
-    def test_unknown_subcommand_exits_nonzero(self):
+    def test_unknown_subcommand_exits_nonzero(self, capsys):
         with pytest.raises(SystemExit) as exc:
             hn.main(["bogus"])
         assert exc.value.code != 0
+        err = json.loads(capsys.readouterr().err)
+        assert err["status"] == 7
+        assert "invalid choice" in err["error"]
 
 
 # --------------------------- live API smoke ---------------------------------

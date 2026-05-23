@@ -28,7 +28,8 @@ USER_AGENT = "hn-search-cli/0.1 (+https://github.com/anthropics/claude-code)"
 HTTP_TIMEOUT = 15
 
 DEFAULT_SEARCH_FIELDS = (
-    "objectID,title,author,points,num_comments,created_at_i,url,story_text"
+    "objectID,title,story_title,author,points,num_comments,created_at_i,url,"
+    "story_text,comment_text,story_id,parent_id"
 )
 
 _TAG_RE = re.compile(r"<[^>]+>")
@@ -45,6 +46,11 @@ def die(msg: str, status: int = 1, extra: dict | None = None) -> None:
     sys.exit(status)
 
 
+class JsonArgumentParser(argparse.ArgumentParser):
+    def error(self, message: str) -> None:
+        die(message, status=7)
+
+
 def parse_duration(s: str) -> int:
     """Parse a duration or absolute date into a Unix epoch (seconds).
 
@@ -57,7 +63,10 @@ def parse_duration(s: str) -> int:
     if s.isdigit():
         return int(s)
     if _DATE_RE.match(s):
-        dt = datetime.strptime(s, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        try:
+            dt = datetime.strptime(s, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        except ValueError:
+            raise ValueError(f"invalid date: {s!r} (expected YYYY-MM-DD)") from None
         return int(dt.timestamp())
     m = _DURATION_RE.match(s)
     if not m:
@@ -73,9 +82,9 @@ def parse_duration(s: str) -> int:
 def clean_html(text: str | None) -> str | None:
     if text is None:
         return None
-    decoded = html.unescape(text)
-    stripped = _TAG_RE.sub(" ", decoded)
-    return _WS_RE.sub(" ", stripped).strip()
+    stripped = _TAG_RE.sub(" ", text)
+    decoded = html.unescape(stripped)
+    return _WS_RE.sub(" ", decoded).strip()
 
 
 def http_get_json(url: str) -> dict:
@@ -119,6 +128,23 @@ def build_search_url(args: argparse.Namespace) -> str:
     sort = args.sort or ("relevance" if args.query else "date")
     base = SEARCH_BY_DATE_URL if sort == "date" else SEARCH_URL
     return f"{base}?{urllib.parse.urlencode(params)}"
+
+
+def validate_args(args: argparse.Namespace) -> None:
+    """Validate value ranges that argparse cannot express cleanly as JSON errors."""
+    for name in (
+        "page",
+        "min_points",
+        "min_comments",
+        "depth",
+        "max_comments",
+        "min_score",
+        "top",
+    ):
+        if hasattr(args, name):
+            value = getattr(args, name)
+            if value is not None and value < 0:
+                die(f"--{name.replace('_', '-')} must be >= 0", status=7)
 
 
 def trim_hit(hit: dict, fields: list[str], strip_html: bool) -> dict:
@@ -320,7 +346,7 @@ def render_pretty_thread(node: dict, indent: int = 0, out: list | None = None) -
 # ----- argparse -----
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(
+    p = JsonArgumentParser(
         prog="hn",
         description="Hacker News research CLI for AI agents. Algolia-backed, no auth.",
     )
@@ -366,10 +392,14 @@ def main(argv: list[str] | None = None) -> None:
     except (AttributeError, OSError):
         pass
     args = build_parser().parse_args(argv)
+    validate_args(args)
     if args.cmd == "search":
         if args.fields and args.fields.strip().lower() == "all":
             args.fields = None
-        result = cmd_search(args)
+        try:
+            result = cmd_search(args)
+        except ValueError as e:
+            die(str(e), status=7)
         if args.pretty:
             print(render_pretty_search(result))
         else:

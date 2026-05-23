@@ -64,6 +64,10 @@ class TestParseDurationAbsolute:
         with pytest.raises(ValueError):
             hn.parse_duration("2024/01/15")
 
+    def test_invalid_calendar_date_has_clear_error(self):
+        with pytest.raises(ValueError, match="invalid date"):
+            hn.parse_duration("2024-99-99")
+
 
 class TestCleanHtml:
     def test_decodes_named_entities(self):
@@ -89,6 +93,9 @@ class TestCleanHtml:
 
     def test_combined_entities_and_tags(self):
         assert hn.clean_html("<p>foo &amp; bar</p><br><p>baz</p>") == "foo & bar baz"
+
+    def test_preserves_escaped_angle_bracket_text(self):
+        assert hn.clean_html("<p>Use &lt;div&gt; here</p>") == "Use <div> here"
 
     def test_strips_leading_trailing_ws(self):
         assert hn.clean_html("   foo  ") == "foo"
