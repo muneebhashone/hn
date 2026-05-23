@@ -7,7 +7,7 @@ description: Use when researching what the tech/developer community thinks about
 
 Two commands. Compact JSON by default; pass `--pretty` for a human-scannable view.
 
-Invoke as `uv run /path/to/hn.py …` (zero-install) or `hn …` (after `uv tool install .`).
+Invoke as `hn …` (after `uv tool install .` / `pipx install .`). For zero-install use `uv run /path/to/hn.py …` instead.
 
 ## `search [QUERY]` — find stories or comments
 
@@ -27,19 +27,19 @@ Invoke as `uv run /path/to/hn.py …` (zero-install) or `hn …` (after `uv tool
 
 ```bash
 # What's on the front page right now
-uv run hn.py search --tag front_page --limit 10
+hn search --tag front_page --limit 10
 
 # Is "claude code plugin" a thing people are shipping? Last 30 days, ≥5 points
-uv run hn.py search "claude code plugin" --since 30d --min-points 5
+hn search "claude code plugin" --since 30d --min-points 5
 
 # Pain points: recent Ask HN with real discussion
-uv run hn.py search --tag ask_hn --since 14d --min-comments 30
+hn search --tag ask_hn --since 14d --min-comments 30
 
 # What did this author post recently
-uv run hn.py search --tag author_dang --since 30d --limit 20
+hn search --tag author_dang --since 30d --limit 20
 
 # Mine comments (not stories) mentioning a competitor
-uv run hn.py search "vercel" --tag comment --since 90d --limit 50
+hn search "vercel" --tag comment --since 90d --limit 50
 ```
 
 ## `thread <ID_OR_URL>` — fetch a full discussion
@@ -60,13 +60,13 @@ Returns the story with the **complete nested comment tree** in a single request 
 
 ```bash
 # Just the story and top-level reactions
-uv run hn.py thread 48243293 --depth 1 --pretty
+hn thread 48243293 --depth 1 --pretty
 
 # Big thread, take the 3 most-discussed branches only
-uv run hn.py thread "https://news.ycombinator.com/item?id=48242959" --top 3 --pretty
+hn thread "https://news.ycombinator.com/item?id=48242959" --top 3 --pretty
 
 # Bounded sample for token budget
-uv run hn.py thread 48242959 --max-comments 50
+hn thread 48242959 --max-comments 50
 ```
 
 ## Gotchas

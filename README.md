@@ -38,6 +38,16 @@ hn search --tag front_page --limit 10
 uvx --from . hn search "..." --limit 5
 ```
 
+### As a Claude Code skill ([skills.sh](https://www.skills.sh/))
+
+Install the bundled `SKILL.md` so Claude Code auto-discovers `hn` whenever a task involves HN research, trend-spotting, idea validation, or thread analysis:
+
+```bash
+npx skills add muneebhashone/hn
+```
+
+> Note: this repo is currently private — you'll need read access (or to fork it public) for `skills add` to pull it.
+
 ## Quick examples
 
 ```bash
@@ -76,7 +86,7 @@ Tests cover: duration / date parsing, HTML cleanup, URL & ID resolution, Algolia
 
 ## For agents (Claude Code et al.)
 
-Drop `SKILL.md` into your skills directory (or let your plugin loader find it). Claude Code will then auto-discover `hn` when a task involves HN research, idea validation, trend-spotting, or thread analysis.
+Easiest path: `npx skills add muneebhashone/hn` (see [skills.sh install](#as-a-claude-code-skill-skillssh) above). Or drop `SKILL.md` into your skills directory manually / let your plugin loader find it.
 
 See `SKILL.md` for the full agent-facing reference: flag tables, examples, and gotchas.
 
